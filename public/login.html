@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PixelCraft - Sign In</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="login.css">
+</head>
+<body>
+  <div class="login-page">
+    <div class="login-card">
+      <div class="login-logo">
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+          <circle cx="8.5" cy="8.5" r="1.5"/>
+          <polyline points="21 15 16 10 5 21"/>
+        </svg>
+        <h1>PixelCraft</h1>
+      </div>
+      <p class="login-tagline">Transform product photos for ecommerce</p>
+      
+      <div class="auth-tabs">
+        <button class="auth-tab active" id="loginTab" onclick="showAuthTab('login')">Sign In</button>
+        <button class="auth-tab" id="signupTab" onclick="showAuthTab('signup')">Sign Up</button>
+      </div>
+      
+      <form id="loginForm" class="auth-form" onsubmit="handleLogin(event)">
+        <div class="form-group">
+          <input type="email" id="loginEmail" placeholder="Email address" required>
+        </div>
+        <div class="form-group">
+          <input type="password" id="loginPassword" placeholder="Password" required>
+        </div>
+        <button type="submit" class="btn-primary btn-full">
+          Sign In
+        </button>
+      </form>
+      
+      <form id="signupForm" class="auth-form" style="display: none;" onsubmit="handleSignup(event)">
+        <div class="form-group">
+          <input type="text" id="signupName" placeholder="Full Name" required>
+        </div>
+        <div class="form-group">
+          <input type="email" id="signupEmail" placeholder="Email address" required>
+        </div>
+        <div class="form-group">
+          <input type="password" id="signupPassword" placeholder="Password" required>
+        </div>
+        <button type="submit" class="btn-primary btn-full">
+          Create Account
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <script src="login.js"></script>
+</body>
+</html>
