@@ -18,17 +18,24 @@ const OUTPUT_DIR = process.env.OUTPUT_DIR || path.join(__dirname, 'output');
 
 const app = express();
 
+app.set('trust proxy', 1);
+
 app.use(session({
   secret: SESSION_SECRET,
   resave: false,
   saveUninitialized: false,
+  proxy: true,
   cookie: {
     maxAge: 7 * 24 * 60 * 60 * 1000,
-    httpOnly: true
+    httpOnly: true,
+    sameSite: 'lax'
   }
 }));
 
-app.use(cors());
+app.use(cors({
+  origin: true,
+  credentials: true
+}));
 app.use(express.json());
 app.use(express.static('public'));
 app.get('/', (req, res) => {
