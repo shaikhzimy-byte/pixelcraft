@@ -692,42 +692,52 @@ app.post('/upload', requireAuth, upload.array('images', 20), async (req, res) =>
     if (!req.files || req.files.length === 0) {
       return res.status(400).json({ error: 'No images uploaded' });
     }
-    
-    const copiesPerImage = parseInt(req.body.copies) || 1;
-    const outputSize = parseInt(req.body.size) || 1000;
+
+    const copiesPerImage = Math.max(1, Math.min(10, parseInt(req.body.copies) || 1));
+    const outputSize = Math.max(100, Math.min(3000, parseInt(req.body.size) || 1000));
     const outputFormat = (req.body.format || 'jpeg').toLowerCase();
     const removeBg = req.body.removeBg !== 'false';
-    const overlayText = req.body.overlayText || '';
-    
+    const overlayText = (req.body.overlayText || '').trim();
+
     const logoPaths = (Array.isArray(req.body.logos) ? req.body.logos : (req.body.logos || '').split(',')).filter(Boolean).map(p => {
       if (p.startsWith('/logos/')) {
         return path.join(logoDir, path.basename(p));
       }
       return p;
     });
-    
+
     const results = [];
     const totalCopies = req.files.length * copiesPerImage;
     const allColors = getLightColors(totalCopies);
     let colorIndex = 0;
-    
+
     const validFormats = ['jpeg', 'jpg', 'png', 'webp'];
     const format = validFormats.includes(outputFormat) ? outputFormat : 'jpeg';
     const ext = format === 'jpeg' ? 'jpg' : format;
-    
+
     for (const file of req.files) {
+      if (!file || !file.path) {
+        continue;
+      }
+
       const imageId = uuidv4();
       const imageCopies = [];
-      
+
       for (let i = 0; i < copiesPerImage; i++) {
-        const color = allColors[colorIndex];
+        const color = allColors[colorIndex] || '#FFFFFF';
         colorIndex++;
-        
+
         const outputFilename = `${imageId}_copy${i + 1}.${ext}`;
         const outputPath = path.join(OUTPUT_DIR, outputFilename);
-        
-        await processImage(file.path, color, outputPath, outputSize, format, removeBg, logoPaths, overlayText);
-        
+
+        try {
+          await processImage(file.path, color, outputPath, outputSize, format, removeBg, logoPaths, overlayText);
+        } catch (copyError) {
+          console.error('Copy processing error:', copyError);
+          try { fs.unlinkSync(file.path); } catch (cleanupError) {}
+          return res.status(500).json({ error: 'Processing failed: ' + copyError.message });
+        }
+
         imageCopies.push({
           copyNumber: i + 1,
           filename: outputFilename,
@@ -735,42 +745,51 @@ app.post('/upload', requireAuth, upload.array('images', 20), async (req, res) =>
           backgroundColor: color
         });
       }
-      
+
       results.push({
-        originalName: file.originalname,
+        originalName: file.originalname || 'image',
         id: imageId,
         copies: imageCopies
       });
-      
-      fs.unlinkSync(file.path);
+
+      try { fs.unlinkSync(file.path); } catch (cleanupError) {}
     }
-    
-    const historyEntry = {
-      user_id: req.session.userId,
-      original_name: req.files[0].originalname,
-      copies_count: copiesPerImage,
-      output_size: outputSize,
-      format: format,
-      remove_bg: removeBg ? 1 : 0,
-      white_canvas: 0,
-      results: JSON.stringify(results)
-    };
-    
-    db.prepare('INSERT INTO history (user_id, original_name, copies_count, output_size, format, remove_bg, white_canvas, results) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').run(
-      historyEntry.user_id,
-      historyEntry.original_name,
-      historyEntry.copies_count,
-      historyEntry.output_size,
-      historyEntry.format,
-      historyEntry.remove_bg,
-      historyEntry.white_canvas,
-      historyEntry.results
-    );
-    
+
+    if (results.length === 0) {
+      return res.status(400).json({ error: 'No images were processed' });
+    }
+
+    try {
+      const historyEntry = {
+        user_id: req.session.userId,
+        original_name: results[0].originalName,
+        copies_count: copiesPerImage,
+        output_size: outputSize,
+        format: format,
+        remove_bg: removeBg ? 1 : 0,
+        white_canvas: 0,
+        results: JSON.stringify(results)
+      };
+
+      db.prepare('INSERT INTO history (user_id, original_name, copies_count, output_size, format, remove_bg, white_canvas, results) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').run(
+        historyEntry.user_id,
+        historyEntry.original_name,
+        historyEntry.copies_count,
+        historyEntry.output_size,
+        historyEntry.format,
+        historyEntry.remove_bg,
+        historyEntry.white_canvas,
+        historyEntry.results
+      );
+    } catch (dbError) {
+      console.error('History insert error:', dbError);
+    }
+
     res.json({ success: true, images: results });
   } catch (error) {
     console.error('Upload error:', error);
-    res.status(500).json({ error: 'Processing failed: ' + error.message });
+    const status = res.statusCode === 200 ? 500 : res.statusCode;
+    res.status(status).json({ error: 'Processing failed: ' + error.message });
   }
 });
 
