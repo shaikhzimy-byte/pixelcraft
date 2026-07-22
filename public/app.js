@@ -226,7 +226,8 @@ async function processImages() {
     
     const response = await fetch('/upload', {
       method: 'POST',
-      body: formData
+      body: formData,
+      credentials: 'include'
     });
     
     if (!response.ok) {
@@ -372,7 +373,10 @@ async function showHistory() {
   historyContainer.innerHTML = '<p style="text-align:center;padding:2rem;">Loading...</p>';
   
   try {
-    const response = await fetch('/api/history');
+    const response = await fetch('/api/history', {
+      method: 'GET',
+      credentials: 'include'
+    });
     if (!response.ok) throw new Error('Failed to load history');
     
     const data = await response.json();

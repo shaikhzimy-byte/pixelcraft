@@ -33,7 +33,8 @@ async function handleSignup(event) {
     const response = await fetch('/api/signup', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name, email, password })
+      body: JSON.stringify({ name, email, password }),
+      credentials: 'include'
     });
     
     const data = await response.json();
@@ -63,7 +64,8 @@ async function handleLogin(event) {
     const response = await fetch('/api/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password })
+      body: JSON.stringify({ email, password }),
+      credentials: 'include'
     });
     
     const data = await response.json();
