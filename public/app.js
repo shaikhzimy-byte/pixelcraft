@@ -92,7 +92,8 @@ logoInput.addEventListener('change', async (e) => {
   try {
     const response = await fetch('/upload-logos', {
       method: 'POST',
-      body: formData
+      body: formData,
+      credentials: 'include'
     });
     
     const data = await response.json();
@@ -476,7 +477,8 @@ async function deleteSelectedHistory() {
     const response = await fetch('/api/history', {
       method: 'DELETE',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ids })
+      body: JSON.stringify({ ids }),
+      credentials: 'include'
     });
     
     if (!response.ok) {
@@ -496,7 +498,7 @@ function closeHistory() {
 
 async function handleLogout() {
   try {
-    await fetch('/api/logout', { method: 'POST' });
+    await fetch('/api/logout', { method: 'POST', credentials: 'include' });
   } catch (error) {
     console.error('Logout error:', error);
   }
@@ -505,7 +507,7 @@ async function handleLogout() {
 
 async function checkAuth() {
   try {
-    const response = await fetch('/api/me');
+    const response = await fetch('/api/me', { credentials: 'include' });
     const data = await response.json();
     
     if (data.authenticated) {
