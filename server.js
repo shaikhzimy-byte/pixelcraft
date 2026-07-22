@@ -6,6 +6,7 @@ const fs = require('fs');
 const { v4: uuidv4 } = require('uuid');
 const cors = require('cors');
 const session = require('express-session');
+const FileStore = require('session-file-store')(session);
 const bcrypt = require('bcrypt');
 const Database = require('better-sqlite3');
 const { GoogleGenerativeAI } = require('@google/generative-ai');
@@ -21,6 +22,7 @@ const app = express();
 app.set('trust proxy', 1);
 
 app.use(session({
+  store: new FileStore({ path: path.join(DATA_DIR, 'sessions') }),
   secret: SESSION_SECRET,
   resave: false,
   saveUninitialized: false,
@@ -52,6 +54,7 @@ app.use('/uploads', express.static(UPLOADS_DIR));
 if (!fs.existsSync(UPLOADS_DIR)) fs.mkdirSync(UPLOADS_DIR, { recursive: true });
 if (!fs.existsSync(OUTPUT_DIR)) fs.mkdirSync(OUTPUT_DIR, { recursive: true });
 if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true });
+if (!fs.existsSync(path.join(DATA_DIR, 'sessions'))) fs.mkdirSync(path.join(DATA_DIR, 'sessions'), { recursive: true });
 
 const db = new Database(path.join(DATA_DIR, 'app.db'));
 
